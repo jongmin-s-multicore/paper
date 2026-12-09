@@ -16,7 +16,7 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig/fig_long_qual.pdf}
-\caption{Decoded rollouts up to 50 steps for an in-range $1.00\times$ cloth and an unseen $4.2\times$ cloth (one episode, one seed per model). Both DINO-WM variants shrink the cloth into a thin strip. Ours keeps a wider cloth, but by $k = 50$ it is blurred and broken into pieces, also at $1.00\times$.}
+\caption{Decoded rollouts up to 50 steps (one episode, one seed per model; the seed shown for ours is one of the two that fail the in-distribution gate over 50 steps). At $4.2\times$ the real cloth stays large; both DINO-WM variants shrink it into a thin strip, while ours keeps it wider. At $1.00\times$ the real cloth itself hangs as a thin strip, which both DINO-WM variants follow; ours draws it wider and, by $k = 50$, blurred and broken into pieces.}
 \label{fig:long_qual}
 \end{figure*}
 
