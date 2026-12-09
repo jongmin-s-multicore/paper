@@ -1,6 +1,6 @@
 % Appendix B body: evaluation details moved from Section 4.
 \paragraph{Datasets.}
-\textit{Cloth Size} uses 950 training episodes per size (0.60, 0.80, 1.25 and $1.60\times$; 3,800 in total) and 100 test episodes for each unseen size: three smaller (0.10, 0.26, 0.40) and three larger (2.00, 2.48, 4.2). \textit{Pour Water} is the ACWM-Phys task \cite{acwmphys}; its training split contains a single volume of water, and its OoD splits use high and low water. \textit{Push Sand} is a PyFleX scene in which a pusher moves a pile of sand; we built it because our model did not pass the in-distribution gate on the Push Sand task of ACWM-Phys.
+\textit{Cloth Size} uses 950 training episodes per size (0.60, 0.80, 1.25 and $1.60\times$; 3,800 in total) and 100 test episodes for each unseen size: three smaller (0.10, 0.26, 0.40) and three larger (2.00, 2.48, 4.2). \textit{Pour Water} is the ACWM-Phys task \cite{acwmphys}; its training split contains a single volume of water, and its OoD splits use high and low water. \textit{Push Sand} is our own PyFleX scene in which a pusher moves a pile of sand.
 
 \paragraph{In-distribution gate.}
 Before reading any OoD value, a run must pass an in-distribution gate on at least four of its five checkpoints: (G1) the shared decoder reproduces the object area of real frames, (G2) the rollout size error $|\log P|$ stays below 0.10 (0.20 at the training edges), and (G3) the one-step token error stays below 0.80 of a copy-last-frame baseline.

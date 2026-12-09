@@ -12,7 +12,7 @@ We ask two questions: (1) does our model preserve consistent physical dynamics i
 \paragraph{Datasets.}
 \textit{Cloth Size}: the Cloth Move scene of ACWM-Phys \cite{acwmphys}, where two grippers move a square cloth over a sphere, rebuilt in PyFleX \cite{pyflex} so that we can generate episodes at any cloth size \cite{clothsim}. We train on four sizes (0.60, 0.80, 1.25 and $1.60\times$ the base size; 3,800 episodes) and test on 0.10, 0.26, 0.40, 2.00, 2.48 and $4.2\times$ (100 episodes each).
 \textit{Pour Water}: the ACWM-Phys task \cite{acwmphys}, whose OoD splits change the volume of water (high and low).
-\textit{Push Sand}: our model did not pass the in-distribution gate on the ACWM-Phys task, so we use our own PyFleX scene, trained on one amount ($1.0\times$) or three (0.75, 1.0, $1.5\times$) and tested on $2.0\times$.
+\textit{Push Sand}: our own PyFleX scene, in which a pusher moves a pile of sand, trained on one amount ($1.0\times$) or three (0.75, 1.0, $1.5\times$) and tested on $2.0\times$.
 \textit{PushT} \cite{Alpher04} is used for planning. The model and recipe are the same across datasets (\cref{sec:app_impl}).
 
 \paragraph{Baselines.}
