@@ -8,6 +8,13 @@
 
 \begin{figure*}[t]
 \centering
+\includegraphics[width=0.85\linewidth]{fig/fig_u_k_long_v2.pdf}
+\caption{Pull $u(k)$ over 50 rollout steps at $4.2\times$ and $2.48\times$ on newly generated evaluation data (descriptive). Thick lines: mean of three seeds, including seeds that fail the in-distribution gate; thin lines: each seed. Only W1 ($k \le 9$) is read: in W2 DINO-WM (teacher-forced) and in W3 Ours (autoregressive) fail the in-distribution gate. The first dotted line marks $k = 7$, the rollout length used in training.}
+\label{fig:u_k_long}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
 \includegraphics[width=0.85\linewidth]{fig/fig6_pour_early_fill_v2.pdf}
 \caption{Water in the target box over the rollout (Pour Water). Mean water pixels in the box band per model step for in-range ($n = 50$), low-water ($n = 26$) and high-water ($n = 24$) episodes. The dashed vertical line marks $t_{\mathrm{pour}}$, the median step at which the real stream reaches the box (model steps 20, 22 and 17), and the gray band covers the steps before it. The dotted horizontal line is the mean threshold $\theta$ that defines $t_{\mathrm{pour}}$: per episode, $\theta = \max(100~\mathrm{px},\ 0.1 \times{}$ the real amount over steps 50--59$)$, and $t_{\mathrm{pour}}$ is the first step at which the box holds at least $\theta$ (group means 197, 141 and 241\,px).}
 \label{fig:early_fill}
