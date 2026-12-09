@@ -24,7 +24,7 @@ We model the environment dynamics in a latent space. DINO-WM \cite{Alpher04} use
     \hat{o}_{t+1} = \mathrm{dec}_{\phi}
     \bigl(\mathrm{standardize}^{-1}(\hat{q}_{t+1})\bigr).
 \end{equation}
-The frozen observation model maps an image $o_t$ to patch embeddings $z_t$. The visual latent $q_t$ is obtained by standardizing $z_t$. At the start of a rollout, the dynamics latent is initialized as $p_t = p_t^{\mathrm{init}}$ using a causal Savitzky--Golay (SG) derivative \cite{sg} of the observed visual latent history $q_{t-H:t}$. The predictor subsequently evolves both latents conditioned on action $a_t$. For visualization, the optional decoder maps the inverse-standardized predicted visual latent back to an image. The predictor and decoder have parameters $\theta$ and $\phi$, respectively.
+The frozen observation model maps an image $o_t$ to patch embeddings $z_t$. The visual latent $q_t$ is obtained by standardizing $z_t$. At the start of a rollout, the dynamics latent is initialized as $p_t = p_t^{\mathrm{init}}$ using a causal Savitzky--Golay (SG) derivative \cite{sg} of the observed visual latent history $q_{t-H:t}$. The predictor subsequently evolves both latents conditioned on action $a_t$. Here, $\hat{q}_{t+1}$ and $\hat{p}_{t+1}$ are the future visual and dynamics latents, and $\hat{o}_{t+1}$ is the future observation. For visualization, the optional decoder maps the inverse-standardized predicted visual latent back to an image. The predictor and decoder have parameters $\theta$ and $\phi$, respectively.
 
 \subsection{Observation Model}
 
