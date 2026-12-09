@@ -156,7 +156,16 @@ where $(\hat{q}_T,\hat{p}_T)$ is obtained by recursively applying the predictor 
 
 %----------------------------------------------
 \section{Conclusion}
-conclusion
+\label{sec:conclusion}
+
+We addressed a central weakness of world models: their predictions drift away from physical laws over long horizons and outside the training distribution.
+Prior physics-inspired models extract assumed physical quantities from pixels with lightweight encoders, which confines them to simple systems.
+Our key idea is instead to treat frozen DINOv2 features as an abstract physical state and to tie them to dynamics by pairing each patch token with a dynamics latent derived from its temporal derivative.
+A residual Transformer jointly evolves both latents across patches without imposing an explicit physical law, which carries the phase-space view to visually complex deformable, fluid, and particle scenes.
+Our model keeps the true size of unseen cloths better than DINO-WM, especially for large cloths, predicts when poured water arrives more faithfully, and plans more successfully toward distant goals.
+Ablations show that this gain builds up from the residual update, the patch-wise projection, and training on the dynamics latent.
+Why the dynamics latent helps, and whether the gains hold for more complex dynamics, over longer horizons, and on real-world data remain open for future work.
+
 \paragraph{Author Contributions.}
 Guebeen Lee conducted experiments, analyzed their results to evaluate the proposed ideas, and developed the encoder--decoder experiment.
 Jaekyung Kim drafted the final report, prepared and delivered the presentation, and led the probing experiments investigating the extractability of size information from latent representations, contributing to the core problem definition.
