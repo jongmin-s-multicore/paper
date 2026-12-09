@@ -1,0 +1,114 @@
+\clearpage
+\setcounter{page}{1}
+\maketitlesupplementary
+\appendix
+
+\section{Implementation Details}
+\label{sec:app_impl}
+% TODO: architecture, hyperparameters, and training setup.
+
+\section{Dataset and Evaluation Protocol}
+\label{sec:app_data}
+% TODO: details of the ACWM-Phys tasks and the in-/out-of-distribution splits.
+
+\section{Additional Quantitative Results}
+\label{sec:app_quant}
+% TODO
+
+\section{Additional Qualitative Results}
+\label{sec:app_qual}
+
+The problem motivating this work is that a visually plausible rollout can
+still depart from how the scene evolves. The high-water-volume example in
+\cref{fig:teaser} illustrates this distinction: DINO-WM predicts water
+accumulating in the receiving container earlier than in the simulation, while
+our rollout retains water in the pouring container for longer. Both model
+predictions remain visually approximate and do not reproduce the simulated
+particle-level details. This example motivates evaluating temporal dynamics,
+but a single qualitative comparison does not establish why the predictions
+differ or demonstrate generalization across conditions.
+
+% Draft for author review; claims are not approved.
+% Override \spplkeyfigdir before \input to use a different figure directory.
+% Sources: experiments/009_positive_control_depth/results.json and
+% experiments/012_erasure_residual_info/results.json.
+% Keys, aggregation, and hashes: probing_sppl/out/provenance.json,
+% tables 009-positive-control and 012-residual.
+% Manually curated; not overwritten by aggregate.py.
+\providecommand{\spplkeyfigdir}{fig}
+
+\section{Limits of Linear Size Probing}
+\label{sec:additional-probing}
+
+We use the PyFleX-generated \cite{pyflex} Cloth-Sim dataset \cite{clothsim},
+which reconstructs the Cloth Move scene from ACWM-Phys \cite{acwmphys}.
+The DINO-WM \cite{Alpher04} checkpoints were trained on three nominal cloth
+areas: 0.599, 1.000, and 1.600 times a reference area. Test episodes cover
+nine sizes, from 0.259 to 2.479 times the reference area, with 100 episodes
+per size. The interpolation sizes are 0.801 and 1.249 times the reference area.
+
+We apply scalar LEACE \cite{leace} at each DINO-WM predictor block to erase
+linearly decodable information about the episode-level log ratio of nominal
+cloth area to reference area from the visual latent. Action and proprioceptive
+coordinates are not erased. Probes are evaluated on late-window test episodes
+(model frames 8--11, using a frame stride of 5). Results are means over three
+model-training seeds.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.48\textheight,keepaspectratio]{\spplkeyfigdir/erasure-probing-summary.pdf}
+\caption{\textbf{Size probing after erasure.} (A) Linear and MLP $R^2$
+before and after erasure, all test sizes. (B) Linear-probe drop from the
+previous-depth maximum, and increase at the next block, on interpolation
+sizes. Block 6 has no successor.}
+\label{fig:appendix-size-erasure}
+\end{figure}
+
+After erasure, linear readout is close to zero, but the MLP still predicts
+size (\cref{fig:appendix-size-erasure}A). Linear readout increases at
+the next block (B), although not necessarily to its pre-erasure level.
+
+These results alone do not establish entanglement. Unerased coordinates serve
+as an alternative source. Overall, the cloth-size results suggest that a
+physical attribute cannot necessarily be fully characterized by a simple
+linear probe alone, making it difficult to interpret or manipulate the
+underlying physical attribute.
+
+\section{Savitzky--Golay Stencil for Latent Dynamics Initialization}
+\label{sec:app_sg}
+
+Hamiltonian dynamics describe the evolution of a system through generalized
+positions and momenta $(q,p)$. Inspired by this view, we pair each visual
+latent with a dynamics latent initialized from its temporal derivative.
+Unlike an arbitrary split of a latent vector, this construction makes
+changes in visual features explicit. Our goal is to support prediction of
+physical dynamics, not to recover physical quantities such as position,
+momentum, or mass. For a mechanical system with quadratic kinetic energy
+and constant scalar mass, $p=m\dot q$; under a unit-mass convention,
+this motivates interpreting the latent derivative as momentum-like without
+claiming that it is measured physical momentum.
+
+For patch $i$, let $\mathbf{q}_t^i$ be the standardized output of the frozen
+observation encoder. We estimate its initial dynamics latent using a causal
+Savitzky--Golay differentiation stencil \cite{sg}:
+\begin{equation}
+    \mathbf{p}_{t}^{i,\mathrm{init}}
+    \approx \frac{1}{\Delta t}
+    \sum_{j=0}^{L-1} w_j\,\mathbf{q}_{t-\tau_j}^{i}.
+    \label{eq:sg_stencil}
+\end{equation}
+Here $\Delta t$ is the interval between consecutive frames, set to $1$ under
+unit-step indexing; $\tau_j$ are the frame offsets in the causal window,
+with $0 \leq \tau_j \leq H$; and $w_j$ are fixed, non-learnable SG
+derivative weights determined by the window and polynomial fit.
+The stencil is applied to the visual latent sequence, not directly to the
+images. During training, centered SG derivatives of observed latents provide
+the dynamics targets; during rollout, the predictor jointly updates both
+latents without recomputing the derivative.
+
+This phase-space-inspired representation is an inductive bias, not a
+guarantee that the learned latents are canonical coordinates or that the
+predictor is Hamiltonian or symplectic. In particular, the predicted
+dynamics latent is not constrained to equal the derivative of the predicted
+visual latent at every rollout step, and physical consistency must be
+assessed empirically.

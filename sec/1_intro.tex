@@ -1,0 +1,51 @@
+\section{Introduction}
+\label{sec:intro}
+
+World models learn a representation of an environment's state and use it to predict how that state evolves, optionally conditioned on an agent's actions \cite{Authors14}.
+Because such predictions can be rolled out to evaluate candidate action sequences before acting, world models have become a central component of model-based control and planning \cite{Authors14b,dreamer,dreamerv3,tdmpc2}, and have recently been scaled to robotic manipulation \cite{Alpher04,vjepa2}, autonomous driving \cite{gaia1}, and interactive video generation \cite{genie}.
+
+Existing approaches broadly follow two directions.
+The first builds generative models that synthesize future observations directly, typically with large video generation backbones \cite{genie,gaia1,unisim,diamond}.
+The second predicts in a learned latent space, encoding observations into compact representations and modeling only their dynamics \cite{Authors14b,dreamerv3,tdmpc2,ijepa,vjepa,pldm,lewm}.
+Operating in latent space avoids spending model capacity on task-irrelevant pixel detail and makes rollouts cheap enough for test-time planning.
+More recently, visual foundation models have made it possible to decouple representation learning from dynamics learning altogether: DINO-WM \cite{Alpher04} and V-JEPA~2 \cite{vjepa2} train an action-conditioned predictor on top of a frozen, pre-trained encoder, inheriting rich spatial and semantic features \cite{dinov2} without training a task-specific encoder from scratch.
+
+Despite this progress, visually plausible predictions do not imply physically correct ones.
+Controlled studies show that video generation models generalize well within their training distribution yet fail to extrapolate even simple laws of motion to unseen conditions, and that their physical understanding is largely unrelated to their visual realism \cite{phyworld,physicsiq,videophy}.
+The same gap appears in the action-conditioned setting: on ACWM-Phys, out-of-distribution (OoD) performance degrades most on deformable contacts and other complex interactions, suggesting that models rely on visual appearance patterns rather than the underlying physics \cite{acwmphys}.
+Latent world models are affected as well, since an unconstrained autoregressive predictor carries no inductive bias about how a state should evolve; its errors compound, and its latent distribution may contract over long rollouts \cite{Alpher05}.
+These failures limit the reliability of world models in exactly the settings where they are needed for planning, namely those that are not covered by the training data.
+\Cref{sec:app_qual} relates a qualitative rollout example to this problem.
+
+A natural remedy is to impose physical structure on the dynamics model.
+Hamiltonian Neural Networks \cite{Alpher02} and Hamiltonian Generative Networks \cite{Alpher03} describe a system by positions $q$ and momenta $p$ and learn its evolution in this phase space, but were demonstrated on low-dimensional states or simple synthetic images; related formulations extend this idea to controlled systems and Lagrangian mechanics \cite{symoden,delan,lnn}.
+LeHami \cite{Alpher05} brings this structure to latent world models with a symplectic predictor over a latent state $(q,p)$, where $p$ is obtained from temporal derivatives of $q$; however, it represents each observation as a single compact latent vector and is evaluated on low-dimensional mechanical systems such as pendulums and a cart pole.
+Latent Dynamics Reasoning (LDR) \cite{ldr} instead integrates low-order dynamics explicitly and regresses only a high-order residual, but it does so on geometric structured latents that deliberately discard appearance information, and its encoder is trained from scratch.
+AHEAD \cite{ahead} also incorporates explicit patch-level motion, using optical-flow-derived velocity and acceleration to predict future features for a frozen vision-language-action model.
+These approaches leave open how to combine a phase-space-inspired state with the dense, patch-level features of a pre-trained encoder in visually complex, contact-rich scenes.
+
+In this work, we present a latent world model that combines the two, with the goal of predicting scene evolution consistent with physical dynamics under out-of-distribution (OoD) conditions rather than only fitting the training distribution.
+Building on frozen DINOv2 patch embeddings \cite{dinov2}, we construct a phase-space-inspired state for every patch: the patch feature serves as a visual latent $q$, and a dynamics latent $p$ is initialized from its temporal derivative.
+These latents represent visual features and their changes, rather than measured physical positions or momenta.
+Visual and dynamics attributes are thereby represented separately but evolved jointly.
+A Transformer predictor \cite{transformer,vit} attends across patches and, rather than regressing the next latent state directly, outputs residual increments $(\Delta q, \Delta p)$ that update the current state in a first-order manner \cite{resnet}.
+The dynamics latent is initialized using a causal Savitzky--Golay (SG) derivative of the observed history, while its training targets use centered SG derivatives \cite{sg}, following LeHami \cite{Alpher05}.
+The predictor is trained autoregressively over multi-step rollouts with supervision on both latents.
+The resulting model retains the appearance and spatial semantics of the pre-trained features while making the rate of change of each patch an explicit part of the state, and it supports goal-conditioned planning by trajectory optimization in latent space, as in DINO-WM \cite{Alpher04}.
+\Cref{fig:teaser} illustrates a qualitative rollout comparison with DINO-WM in a simulated pouring scene.
+By learning changes relative to the current state, this design aims to support generalization to OoD scenarios where interaction patterns or scene configurations differ from those seen during training \cite{acwmphys}.
+
+Our contributions are summarized as follows:
+\begin{itemize}
+    \item We introduce a patch-level, phase-space-inspired representation for latent world models, which augments each frozen DINOv2 patch token with a dynamics latent derived from its temporal derivative.
+    \item We propose a residual Transformer predictor that jointly updates the visual and dynamics latents of all patches, capturing spatial interactions while predicting changes relative to the current state rather than the next state itself.
+    \item We evaluate OoD generalization on the deformable (\textit{Cloth Move}) and particle (\textit{Push Sand}) regimes of ACWM-Phys \cite{acwmphys}, and ablate the contribution of each component. % TODO: add the headline quantitative result once the experiments are finalized.
+\end{itemize}
+%-------------------------------------------------------------------------
+\section{Related Work}
+\noindent{\textbf{Latent World Models.}}
+Latent world models predict state transitions in a learned representation rather than directly in pixel space \cite{Authors14b,dreamerv3,ijepa,vjepa}. DINO-WM \cite{Alpher04} trains an action-conditioned predictor on frozen DINOv2 patch features \cite{dinov2}, while V-JEPA~2 similarly uses a frozen video encoder \cite{vjepa2}. AHEAD \cite{ahead} incorporates per-patch optical-flow-derived velocity and acceleration to predict future features for a frozen vision-language-action model. In contrast, we derive a dynamics latent from temporal changes in visual features and evolve it jointly with those features.
+
+\noindent{\textbf{Physics-Inspired Dynamics.}}
+Hamiltonian Neural Networks and Hamiltonian Generative Networks model dynamics using position--momentum states \cite{Alpher02,Alpher03}. LeHami extends this idea to latent world models with an action-conditioned symplectic predictor, but represents each observation as a compact global latent \cite{Alpher05}. Latent Dynamics Reasoning instead uses geometric structured latents and explicit kinematic integration with learned high-order residuals \cite{ldr}. Our approach pairs each frozen visual patch feature with a derivative-initialized dynamics latent and uses a Transformer to model interactions across patches. Unlike LeHami, our predictor does not enforce Hamiltonian or symplectic structure.
+

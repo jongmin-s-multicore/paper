@@ -1,0 +1,29 @@
+\begin{strip}
+\centering
+% High-volume row from KakaoTalk_20261209_182242884.mp4, video frames
+% 6, 24, 42, 66, and 96 (zero-indexed, 3 fps), shared across all methods.
+\begin{tikzpicture}
+    \node[anchor=south west, inner sep=0] (rollout) at (0,0)
+        {\includegraphics[width=.85\linewidth]{fig/rollout-teaser.png}};
+    \begin{scope}[x={(rollout.south east)}, y={(rollout.north west)}]
+        \node[anchor=east, align=right, font=\scriptsize\sffamily]
+            at (-0.012,0.837) {Simulation\\(Ground Truth)};
+        \node[anchor=east, align=right, font=\scriptsize\sffamily]
+            at (-0.012,0.500) {DINO-WM};
+        \node[anchor=east, align=right, font=\scriptsize\sffamily]
+            at (-0.012,0.163) {Ours};
+        \foreach \x/\frame in {0.098/6,0.299/24,0.500/42,0.701/66,0.902/96}
+            \node[anchor=south, font=\scriptsize\sffamily]
+                at (\x,1.005) {$t=\frame$};
+    \end{scope}
+\end{tikzpicture}
+\captionsetup{hypcap=false}
+\captionof{figure}{\textbf{Qualitative rollout comparison in a high-water-volume simulation.}
+Frames at the same video times show the simulation, DINO-WM, and our method;
+$t$ denotes the zero-indexed video frame number. In this example,
+DINO-WM predicts water accumulating in the receiving
+container earlier, while our rollout retains water in the pouring container
+for longer, closer to the simulated sequence.}
+\captionsetup{hypcap=true}
+\label{fig:\currfilebase}%
+\end{strip}

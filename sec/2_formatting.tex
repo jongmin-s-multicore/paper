@@ -1,0 +1,241 @@
+\section{Methodology}
+\label{sec:formatting}
+
+\subsection{Overview}
+
+\input{fig/predictor}
+
+We model the environment dynamics in a latent space. DINO-WM \cite{Alpher04} uses a frozen visual encoder and an action-conditioned predictor to roll out visual patch features, with an optional decoder for visualization. We retain this encoder--predictor framework but augment each visual patch with a separately supervised dynamics latent. Our predictor jointly updates both latents using residual increments, as shown in \cref{fig:predictor}:
+\begin{equation}
+    z_t = \mathrm{enc}(o_t),
+\end{equation}
+\begin{equation}
+    \begin{aligned}
+        q_t &= \mathrm{standardize}(z_t), \\
+        p_t^{\mathrm{init}}
+            &= \operatorname{SGDeriv}_{\mathrm{causal}}(q_{t-H:t}),
+    \end{aligned}
+\end{equation}
+\begin{equation}
+    (\hat{q}_{t+1}, \hat{p}_{t+1})
+        = \mathrm{pred}_{\theta}(q_t, p_t, a_t),
+\end{equation}
+\begin{equation}
+    \hat{o}_t = \mathrm{dec}_{\phi}
+    \bigl(\mathrm{standardize}^{-1}(\hat{q}_t)\bigr).
+\end{equation}
+The frozen observation model maps an image $o_t$ to patch embeddings $z_t$. The visual latent $q_t$ is obtained by standardizing $z_t$. At the start of a rollout, the dynamics latent is initialized as $p_t = p_t^{\mathrm{init}}$ using a causal Savitzky--Golay (SG) derivative \cite{sg} of the observed visual latent history $q_{t-H:t}$. The predictor subsequently evolves both latents conditioned on action $a_t$. For visualization, the optional decoder maps the inverse-standardized predicted visual latent back to an image. The predictor and decoder have parameters $\theta$ and $\phi$, respectively.
+
+\subsection{Observation Model}
+
+To predict scene evolution consistent with physical dynamics, a world model needs representations of the scene and how it changes over time. Conventionally, many world models jointly train a visual encoder with a latent predictor. However, this joint training paradigm can be suboptimal for two reasons. First, optimizing both the encoder and predictor simultaneously significantly increases computational overhead and training time. Second, under practical compute budgets, joint training restricts the capacity of both modules, often yielding overly compressed representations that are insufficient for capturing fine-grained scene details.
+
+Following recent works that leverage pre-trained visual representations \cite{Alpher04,vjepa2}, we adopt a pre-trained DINOv2 model as our observation encoder \cite{dinov2}. Pre-trained on large-scale image datasets, DINOv2 exhibits strong spatial understanding, as demonstrated across dense vision tasks such as object detection, semantic segmentation, and depth estimation \cite{dinov2,Alpher04}. More importantly, ground-truth supervision can be readily obtained during training, allowing the pre-trained features to be grounded effectively without the heavy retraining typically required by encoders trained from scratch. We keep the encoder frozen throughout both training and inference. Formally, at each time step $t$, the encoder maps an image observation $o_t$ into patch embeddings $z_t \in \mathbb{R}^{N \times E}$, where $N$ denotes the number of patches and $E$ denotes the embedding dimension. We standardize each feature dimension using fixed statistics computed over training patch tokens across spatial locations and frames.
+%%%%%%%%%%%%%%%%%%%
+\subsection{Predictor Model}
+
+\noindent\textbf{Phase-Space-Inspired Dynamics Predictor.}
+Unlike predictors that evolve visual tokens alone, our approach
+augments each patch token with a dynamics latent initialized from its
+temporal derivative, inspired by the position--momentum latent state of
+LeHami \cite{Alpher05}. Specifically, $\mathbf{q}_{t}^{i}$ represents
+the standardized visual latent of patch $i$ at time $t$, while
+$\mathbf{p}_{t}^{i}$ represents its dynamics latent. These features and
+their temporal derivatives are not assumed to be measured physical
+positions or momenta. Both $\mathbf{q}_{t}^{i}$ and
+$\mathbf{p}_{t}^{i}$ have dimension $E$. The dynamics latent is
+initialized from the temporal derivative of the observed visual latent
+history, consisting of the current observation and $H$ preceding
+observations, using the causal SG stencil described in \cref{sec:app_sg}.
+
+The action $\mathbf{a}_t$ is mapped to an action embedding
+$\tilde{\mathbf{a}}_t = \mathrm{Conv1D}(\mathbf{a}_t)$. We broadcast this
+embedding to every patch and concatenate it with the visual and
+dynamics latents along the feature dimension:
+\begin{equation}
+    \mathbf{h}_{t}^{i}
+    = [\mathbf{q}_{t}^{i} \,\|\, \mathbf{p}_{t}^{i}
+       \,\|\, \tilde{\mathbf{a}}_t].
+\end{equation}
+The resulting patch-wise inputs are linearly projected to the
+Transformer dimension $D$:
+\begin{equation}
+    \mathbf{H}_t =
+    \begin{bmatrix}
+        \mathbf{h}_{t}^{1} \\
+        \vdots \\
+        \mathbf{h}_{t}^{N}
+    \end{bmatrix}, \quad
+    \mathbf{X}_t = \mathbf{H}_t\mathbf{W}_{\mathrm{in}}
+    + \mathbf{b}_{\mathrm{in}} + \mathbf{P},
+\end{equation}
+where $\mathbf{X}_t \in \mathbb{R}^{N \times D}$ and $\mathbf{P}$ contains
+learnable positional embeddings. If the action embedding has dimension $A$,
+then $\mathbf{H}_t \in \mathbb{R}^{N \times (2E+A)}$ and
+$\mathbf{W}_{\mathrm{in}} \in \mathbb{R}^{(2E+A) \times D}$.
+A ViT \cite{vit,transformer} processes the tokens using self-attention across
+patches. Its outputs are projected to increments for both latents:
+\begin{equation}
+    [\Delta\mathbf{q}_{t}^{i} \,\|\, \Delta\mathbf{p}_{t}^{i}]
+    =
+    \mathrm{Linear}_{\mathrm{out}}
+    \bigl(\mathrm{ViT}(\mathbf{X}_t)^{i}\bigr).
+\end{equation}
+These increments are used as residual updates \cite{resnet}:
+\begin{equation}
+    \hat{\mathbf{q}}_{t+1}^{i}
+    = \mathbf{q}_{t}^{i} + \Delta\mathbf{q}_{t}^{i},
+    \qquad
+    \hat{\mathbf{p}}_{t+1}^{i}
+    = \mathbf{p}_{t}^{i} + \Delta\mathbf{p}_{t}^{i}.
+\end{equation}
+The predictor therefore learns changes relative to the current
+latent state rather than predicting the next state directly.
+By jointly updating both latents while attending across patches, it
+supports autoregressive dynamics modeling with spatial interactions.
+
+\noindent\textbf{Autoregressive Training.}
+Let $\hat{\mathbf{q}}_{k}$ and $\hat{\mathbf{p}}_{k}$
+denote the predicted visual and dynamics latents at rollout step $k$.
+Starting from the observed initial state
+$(\hat{\mathbf{q}}_0,\hat{\mathbf{p}}_0) =
+(\mathbf{q}_0,\mathbf{p}_0^{\mathrm{init}})$, we recursively apply the predictor:
+\begin{equation}
+    (\hat{\mathbf{q}}_{k+1},\hat{\mathbf{p}}_{k+1})
+    = \mathrm{pred}_{\theta}
+    (\hat{\mathbf{q}}_k,\hat{\mathbf{p}}_k,\mathbf{a}_k).
+\end{equation}
+Both predicted latents are fed back as input to the next step; the SG
+derivative is not recomputed from predicted latents during the rollout.
+
+For a rollout of $K$ steps, we minimize
+\begin{equation}
+    \mathcal{L}
+    = \frac{1}{K} \sum_{k=1}^{K}
+    \left[
+        \mathrm{MSE}(\hat{\mathbf{q}}_{k}, \mathbf{q}_{k})
+        +
+        \mathrm{MSE}(\hat{\mathbf{p}}_{k}, \mathbf{p}^{\mathrm{target}}_{k})
+    \right],
+\end{equation}
+where $\mathbf{q}_{k}$ is the set of standardized visual tokens from
+the observed frame at step $k$; the two MSE terms have equal coefficients.
+The dynamics target is estimated
+from the observed visual latent sequence using a centered SG stencil:
+\begin{equation}
+    \mathbf{p}^{\mathrm{target}}_k
+    = \operatorname{SGDeriv}_{\mathrm{centered}}
+    (\{\mathbf{q}_s\}_s)_k.
+\end{equation}
+The centered stencil may use observations on both sides of step $k$
+during training; unlike the causal initialization, these targets are
+not inputs to the predictor. We use SG derivative targets following
+LeHami \cite{Alpher05}.
+%%%%%%%%%%%%%%%%%%%%
+\subsection{Decoder Model}
+
+To obtain qualitative results for interpretation and visualization, we train a decoder model that maps unstandardized visual embeddings back to pixel space, following DINO-WM \cite{Alpher04}. The decoder is an optional component and does not affect the training of the world model, as its reconstruction loss is not backpropagated into the encoder or the transition model. Specifically, we optimize the parameters of the decoder using a simple reconstruction loss on observed embeddings:
+\begin{equation}
+    \mathcal{L}_{\mathrm{rec}} = \left\| \mathrm{dec}_\phi(z_t) - o_t \right\|_2^2, \quad \text{where } z_t = \mathrm{enc}(o_t).
+\end{equation}
+To visualize a predicted rollout, we first invert the standardization of
+$\hat q_t$ using the same fixed statistics, then apply the decoder.
+%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Planning via Trajectory Optimization}
+
+We evaluate the quality of our world model by performing trajectory optimization at test time, adopting the planning procedure of DINO-WM \cite{Alpher04}. Given a current RGB observation $o_0$ and a goal RGB observation $o_g$, we employ Model Predictive Control (MPC) \cite{mpc} to plan action sequences by rolling out predicted future outcomes. At each planning iteration, we optimize the action sequence $a_{0:T-1}$ using the Cross-Entropy Method (CEM) \cite{cem} to minimize the following planning cost:
+\begin{equation}
+    \mathcal{C} = \left\| \hat{q}_T - q_g \right\|_2,
+\end{equation}
+where $(\hat{q}_T,\hat{p}_T)$ is obtained by recursively applying the predictor from the initial visual and dynamics latents, and $q_g$ is the standardized encoding of the goal observation. The cost compares visual latents only; the dynamics latent is carried through the rollout.
+
+%---------------------------------------------------------
+\section{Experiments}
+\subsection{Experimental Setup}
+
+ We design our experiments to address two key questions: (1) How well do predicted scene trajectories follow physical dynamics in out-of-distribution (OoD) scenarios? and (2) How does each model component affect performance? We evaluate our method on the \textit{Cloth Move} and \textit{Push Sand} datasets from ACWM-Phys \cite{acwmphys}, which represent deformable and particle-like physical regimes, respectively.
+
+
+\subsection{Qualitative Comparisons}
+qualitative
+\subsection{Ablation Studies}
+ablation studies
+
+%----------------------------------------------
+\section{Conclusion}
+conclusion
+\paragraph{Author Contributions.}
+Guebeen Lee conducted experiments, analyzed their results to evaluate the proposed ideas, and developed the encoder--decoder experiment.
+Jaekyung Kim drafted the final report, prepared and delivered the presentation, and led the probing experiments investigating the extractability of size information from latent representations, contributing to the core problem definition.
+Hanbin Oh formulated the problem and investigated limitations in the predictor's modeling of physical dynamics through experiments with larger predictors and longer training.
+He developed hypotheses, conducted physics-focused experiments that led to the core architecture, and ran experiments on GPU resources.
+%-------------------------------------------------------------------------
+\subsection{Cross-references}
+
+For the benefit of author(s) and readers, please use the
+{\small\begin{verbatim}
+  \cref{...}
+\end{verbatim}}  command for cross-referencing to figures, tables, equations, or sections.
+This will automatically insert the appropriate label alongside the cross-reference as in this example:
+\begin{quotation}
+  To see how our method outperforms previous work, see \cref{fig:onecol} and \cref{tab:example}.
+  It is also possible to refer to multiple targets as once, \eg~to \cref{fig:onecol,fig:short-a}.
+  You may also return to \cref{sec:formatting} or look at \cref{eq:also-important}.
+\end{quotation}
+If you do not wish to abbreviate the label, for example, at the beginning of the sentence, you can use
+{\small\begin{verbatim}
+  \Cref{...}
+\end{verbatim}}
+command. Here is an example:
+\begin{quotation}
+  \Cref{fig:onecol} is quite important, but \Cref{fig:teaser} typically even more so, as it's the first figure the reader will see.
+\end{quotation}
+
+%-------------------------------------------------------------------------
+\subsection{References}
+
+List and number all bibliographical references in 9-point Times, single-spaced, at the end of your paper.
+When referenced in the text, include the citation number in square brackets, for
+example~\cite{Authors14}.
+Where appropriate, include page numbers and the name(s) of editors of referenced books.
+When citing multiple papers at once, make sure that you cite them in numerical order such as this \cite{Alpher02,Alpher03,Alpher05,Authors14b,Authors14}.
+If you use the template as advised, this will be taken care of automatically.
+
+\begin{table}
+  \caption{Results.   Ours is better.}
+  \label{tab:example}
+  \centering
+  \begin{tabular}{@{}lc@{}}
+    \toprule
+    Method & Frobnability \\
+    \midrule
+    Theirs & Frumpy \\
+    Yours & Frobbly \\
+    Ours & Makes one's heart Frob\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%-------------------------------------------------------------------------
+\subsection{Illustrations, graphs, and photographs}
+
+All graphics should be centered.
+In \LaTeX, avoid using the \texttt{center} environment for this purpose, as this adds potentially unwanted whitespace.
+Instead, use
+{\small\begin{verbatim}
+  \centering
+\end{verbatim}}
+at the beginning of your figure.
+Please ensure that any point you wish to make is resolvable in a printed copy of the paper.
+Resize fonts in figures to match the font in the body text, and choose line widths that render effectively in print.
+Readers (and reviewers), even of an electronic copy, may choose to print your paper in order to read it.
+You cannot insist that they do otherwise and, therefore, must not assume that they can zoom in to see tiny details on a graphic.
+
+When placing figures in \LaTeX, it is almost always best to use \verb+\includegraphics+, and to specify the figure width as a multiple of the line width as in the example below
+{\small\begin{verbatim}
+   \usepackage{graphicx} ...
+   \includegraphics[width=0.8\linewidth]
+                   {myfile.pdf}
+\end{verbatim}
+}
+
