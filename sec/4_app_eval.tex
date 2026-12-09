@@ -1,0 +1,12 @@
+% Appendix B body: evaluation details moved from Section 4.
+\paragraph{Datasets.}
+\textit{Cloth Size} uses 950 training episodes per size (0.60, 0.80, 1.25 and $1.60\times$; 3,800 in total) and 100 test episodes for each unseen size: three smaller (0.10, 0.26, 0.40) and three larger (2.00, 2.48, 4.2). \textit{Pour Water} is the ACWM-Phys task \cite{acwmphys}; its training split contains a single volume of water, and its OoD splits use high and low water. \textit{Push Sand} is our own PyFleX scene in which a pusher moves a pile of sand.
+
+\paragraph{Measurement.}
+The shared decoder is trained on real tokens only. $P$ divides the object pixels of the decoded rollout by those of the decoded real tokens. The pull at step $k$ is $u(k) = \log P(k) / d$, where $d$ is the log distance from the true size to the nearest training size; tables give the mean of $u(k)$ over model steps 4--12. We train three seeds on Cloth Size, two on Push Sand and one on Pour Water and PushT.
+
+\paragraph{In-distribution gate.}
+Before reading any OoD value, a run must pass an in-distribution gate on at least four of its five checkpoints: (G1) the shared decoder reproduces the object area of real frames, (G2) the rollout size error $|\log P|$ stays below 0.10 (0.20 at the training edges), and (G3) the one-step token error stays below 0.80 of a copy-last-frame baseline.
+
+\paragraph{Intervals.}
+The 95\,\% intervals come from an episode bootstrap with 10,000 resamples. The pull $u(k)$ uses the signed log of $P$.

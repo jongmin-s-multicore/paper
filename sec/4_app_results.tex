@@ -1,0 +1,52 @@
+% Appendix C body: figures and the physical-consistency check moved from Section 4.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/fig_u_k_v4.pdf}
+\caption{Pull $u(k)$ over the rollout at $4.2\times$ and $2.48\times$. $k = 1\ldots9$ are model steps 4\ldots12. Thick lines: mean of three seeds; thin lines: each seed. The dotted line marks $k = 7$, the rollout length used in training.}
+\label{fig:u_k}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{fig/fig_u_k_long_v2.pdf}
+\caption{Pull $u(k)$ over 50 rollout steps at $4.2\times$ and $2.48\times$ on newly generated evaluation data (descriptive). Thick lines: mean of three seeds, including seeds that fail the in-distribution gate; thin lines: each seed. Only W1 ($k \le 9$) is read: in W2 DINO-WM (teacher-forced) and in W3 Ours (autoregressive) fail the in-distribution gate. In W1, ours pulls less than DINO-WM (teacher-forced) at $2.00\times$ and $2.48\times$; at $4.2\times$ the difference is $+0.087$ [$+0.034$, $+0.171$]. From about $k = 25$ the cloth of ours often looks blurred and broken into pieces (also at $1.00\times$), while both DINO-WM variants keep one thin strip, so a lower $u$ late in the rollout does not mean the shape is kept. The first dotted line marks $k = 7$, the rollout length used in training.}
+\label{fig:u_k_long}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{fig/fig6_pour_early_fill_v2.pdf}
+\caption{Water in the target box over the rollout (Pour Water). Mean water pixels in the box band per model step for in-range ($n = 50$), low-water ($n = 26$) and high-water ($n = 24$) episodes. The dashed vertical line marks $t_{\mathrm{pour}}$, the median step at which the real stream reaches the box (model steps 20, 22 and 17), and the gray band covers the steps before it. The dotted horizontal line is the mean threshold $\theta$ that defines $t_{\mathrm{pour}}$: per episode, $\theta = \max(100~\mathrm{px},\ 0.1 \times{}$ the real amount over steps 50--59$)$, and $t_{\mathrm{pour}}$ is the first step at which the box holds at least $\theta$ (group means 197, 141 and 241\,px).}
+\label{fig:early_fill}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{fig/fig_pusht_planning_v3.pdf}
+\caption{PushT planning. (a) Success rate per goal distance (bars, left axis; successes over pairs above each bar) and the difference $\Delta$ = Ours $-$ DINO-WM with its 95\,\% interval (diamonds, right axis). DINO-WM is trained on the same data and budget as ours with a history of three frames; the hatched bar, DINO-WM, one frame, is the same model with a history of one frame, run only for the 25-step goals. (b) Open-loop error of the visual latent $q$ over model steps (environment steps in parentheses), 21 trajectories. The public checkpoint is the PushT model released by the DINO-WM authors, shown for reference only.}
+\label{fig:pusht}
+\end{figure*}
+
+\paragraph{Open-loop error on PushT.}
+\Cref{fig:pusht}b shows that the open-loop error of ours is higher at the first step but grows less over 50 environment steps.
+
+\paragraph{Physical consistency.}
+\Cref{tab:consistency} checks whether rollouts conserve what the scene conserves. These metrics were computed after the main results and we use them descriptively. At $4.2\times$ the cloth-area error follows the same order as the pull in \cref{tab:cloth_u} (ours $-$ DINO-WM $-0.076$ [$-0.089$, $-0.063$]). At $0.10\times$ every model draws about three times the real area and the models cannot be separated. For water the two measures disagree: with high water our model avoids filling the box early but draws less water in total than DINO-WM (error $+0.069$ [$+0.050$, $+0.088$]), while with low water both draw too much water and ours less so ($-0.211$ [$-0.239$, $-0.182$]).
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Scene & Real & Enc-Dec & \shortstack{DINO-WM\\(teacher-forced)} & \shortstack{DINO-WM\\(autoregressive)} & \shortstack{Ours\\(autoregressive)} & \shortstack{Ours\\(teacher-forced)} \\
+\midrule
+Pour Water, high water & 1.000 & 0.921 (0.079) & 0.800 (0.273) & -- & 0.658 (0.342) & -- \\
+Pour Water, low water & 1.000 & 0.955 (0.068) & 1.531 (0.531) & -- & 1.315 (0.321) & -- \\
+Cloth $4.2\times$ & 1.000 & 0.997 (0.008) & 0.772 (0.236) & 0.770 (0.236) & 0.859 (0.160) & 0.932 (0.109) \\
+Cloth $0.10\times$ & 0.988 & 0.933 (0.169) & 3.003 (2.193) & 3.379 (2.482) & 2.840 (2.011) & 3.692 (2.927) \\
+Cloth $1.00\times$ (in range) & 1.000 & 0.992 (0.022) & 0.991 (0.168) & 1.027 (0.125) & 1.048 (0.133) & 1.144 (0.252) \\
+\bottomrule
+\end{tabular}
+\caption{Physical consistency of rollouts (descriptive, post hoc). Water: total water pixels over the whole frame, model steps 4--59. Cloth: cloth area, model steps 4--12, mean of three seeds. Ratio to Real, with the mean relative error in parentheses (lower is better). Enc-Dec shows the error of the decoder alone.}
+\label{tab:consistency}
+\end{table*}
