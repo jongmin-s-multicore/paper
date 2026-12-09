@@ -1,7 +1,8 @@
 \begin{abstract}
-Recent world models can predict future states that are visually plausible, yet their rollouts often violate the underlying physical dynamics, particularly under conditions not covered by the training data.
-Capturing how a scene evolves, rather than merely imitating how it appears, is crucial for real-world applications such as robotics, autonomous driving, and interactive simulation.
-In this work, we propose a patch-level, phase-space-inspired representation for latent world models, in which each patch token of a frozen, pre-trained DINOv2 encoder is augmented with a dynamics latent derived from its temporal derivative.
-A residual Transformer predictor jointly updates the visual and dynamics latents, capturing spatial interactions across patches while predicting changes relative to the current state instead of the next state itself.
-We evaluate out-of-distribution generalization on deformable and particle-based scenarios to investigate whether this representation supports predictions that better follow physical dynamics.
+World models can produce visually plausible rollouts, yet their predictions increasingly violate physical laws over long horizons, especially outside the training distribution.
+Physics-based learning mitigates this by supplying explicit physical quantities, but a world model observes only pixels and knows neither these quantities nor which dynamics govern the scene.
+Prior latent models that recover such quantities from pixels assume simple dynamics and lightweight encoders, which restricts them to simple systems.
+We instead treat the features of a frozen, pre-trained DINOv2 encoder as an abstract physical state, and tie them to dynamics by augmenting each patch token with a latent derived from its temporal derivative.
+A residual Transformer predictor jointly updates both latents across patches, predicting changes relative to the current state.
+We evaluate out-of-distribution generalization on deformable and particle-based scenarios.
 \end{abstract}
