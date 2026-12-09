@@ -40,6 +40,19 @@ differ or demonstrate generalization across conditions.
 \section{Limits of Linear Size Probing}
 \label{sec:additional-probing}
 
+\noindent\textbf{Motivation.}
+When a world model fails under out-of-distribution physical conditions, two explanations are possible.
+Either the model never learned the relevant physical property, or it learned the property but does not use it correctly when predicting the future.
+The two call for different remedies: the first requires a better representation, whereas the second suggests that the property could be located inside the model and corrected.
+We test which explanation holds for DINO-WM \cite{Alpher04} using cloth size, a physical attribute that varies across episodes and shapes how the cloth moves.
+
+\noindent\textbf{Design.}
+We ask two questions in turn.
+First, is size encoded at all? We train probes to decode size from the predictor's visual latent at every block.
+Second, if it is encoded, is it stored in a simple form that we could read and manipulate? We erase the linearly decodable size information at a single block and check whether it is truly removed, or whether it remains or reappears further along the predictor.
+If size occupied a single linear direction, erasure would remove it for good, and that direction would be a natural handle for correcting how the model uses size.
+
+\noindent\textbf{Setup.}
 We use the PyFleX-generated \cite{pyflex} Cloth-Sim dataset \cite{clothsim},
 which reconstructs the Cloth Move scene from ACWM-Phys \cite{acwmphys}.
 The DINO-WM \cite{Alpher04} checkpoints were trained on three nominal cloth
@@ -64,6 +77,8 @@ sizes. Block 6 has no successor.}
 \label{fig:appendix-size-erasure}
 \end{figure}
 
+\noindent\textbf{Results.}
+Before erasure, both linear and MLP probes reach $R^2 \approx 0.8$ at every block (\cref{fig:appendix-size-erasure}A), so the model does learn cloth size.
 After erasure, linear readout is close to zero, but the MLP still predicts
 size (\cref{fig:appendix-size-erasure}A). Linear readout increases at
 the next block (B), although not necessarily to its pre-erasure level.
@@ -73,6 +88,11 @@ as an alternative source. Overall, the cloth-size results suggest that a
 physical attribute cannot necessarily be fully characterized by a simple
 linear probe alone, making it difficult to interpret or manipulate the
 underlying physical attribute.
+
+\noindent\textbf{Implication.}
+The answer to our initial question is therefore mixed: the physical property is learned, but not in a form that can be easily isolated and corrected.
+This motivated our approach.
+Rather than searching for a physical quantity hidden in the features and repairing how it is used, we make the temporal change of each patch an explicit part of the state, so that dynamics information is available to the predictor by construction (\cref{sec:formatting}).
 
 \section{Savitzky--Golay Stencil for Latent Dynamics Initialization}
 \label{sec:app_sg}
