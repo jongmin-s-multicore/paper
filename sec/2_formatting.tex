@@ -28,9 +28,8 @@ The frozen observation model maps an image $o_t$ to patch embeddings $z_t$. The 
 
 \subsection{Observation Model}
 
-To predict scene evolution consistent with physical dynamics, a world model needs representations of the scene and how it changes over time. Conventionally, many world models jointly train a visual encoder with a latent predictor. However, this joint training paradigm can be suboptimal for two reasons. First, optimizing both the encoder and predictor simultaneously significantly increases computational overhead and training time. Second, under practical compute budgets, joint training restricts the capacity of both modules, often yielding overly compressed representations that are insufficient for capturing fine-grained scene details.
-
-Following recent works that leverage pre-trained visual representations \cite{Alpher04,vjepa2}, we adopt a pre-trained DINOv2 model as our observation encoder \cite{dinov2}. Pre-trained on large-scale image datasets, DINOv2 exhibits strong spatial understanding, as demonstrated across dense vision tasks such as object detection, semantic segmentation, and depth estimation \cite{dinov2,Alpher04}. More importantly, ground-truth supervision can be readily obtained during training, allowing the pre-trained features to be grounded effectively without the heavy retraining typically required by encoders trained from scratch. We keep the encoder frozen throughout both training and inference. Formally, at each time step $t$, the encoder maps an image observation $o_t$ into patch embeddings $z_t \in \mathbb{R}^{N \times E}$, where $N$ denotes the number of patches and $E$ denotes the embedding dimension. We standardize each feature dimension using fixed statistics computed over training patch tokens across spatial locations and frames.
+Jointly training a visual encoder with a latent predictor is costly and, under practical compute budgets, often yields overly compressed representations that miss fine-grained scene details.
+Following recent works that leverage pre-trained visual representations \cite{Alpher04,vjepa2}, we adopt a pre-trained DINOv2 model as our observation encoder \cite{dinov2}. Pre-trained on large-scale image datasets, DINOv2 exhibits strong spatial understanding, as demonstrated across dense vision tasks such as object detection, semantic segmentation, and depth estimation \cite{dinov2,Alpher04}. We keep the encoder frozen throughout both training and inference. Formally, at each time step $t$, the encoder maps an image observation $o_t$ into patch embeddings $z_t \in \mathbb{R}^{N \times E}$, where $N$ denotes the number of patches and $E$ denotes the embedding dimension. We standardize each feature dimension using fixed statistics computed over training patch tokens across spatial locations and frames.
 %%%%%%%%%%%%%%%%%%%
 \subsection{Predictor Model}
 
@@ -43,10 +42,7 @@ the standardized visual latent of patch $i$ at time $t$, while
 $\mathbf{p}_{t}^{i}$ represents its dynamics latent. These features and
 their temporal derivatives are not assumed to be measured physical
 positions or momenta. Both $\mathbf{q}_{t}^{i}$ and
-$\mathbf{p}_{t}^{i}$ have dimension $E$. The dynamics latent is
-initialized from the temporal derivative of the observed visual latent
-history, consisting of the current observation and $H$ preceding
-observations, using the causal SG stencil described in \cref{sec:app_sg}.
+$\mathbf{p}_{t}^{i}$ have dimension $E$; the causal SG stencil is given in \cref{sec:app_sg}.
 
 The action $\mathbf{a}_t$ is mapped to an action embedding
 $\tilde{\mathbf{a}}_t = \mathrm{Conv1D}(\mathbf{a}_t)$. We broadcast this
@@ -158,12 +154,12 @@ where $(\hat{q}_T,\hat{p}_T)$ is obtained by recursively applying the predictor 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We addressed a central weakness of world models: their predictions drift away from physical laws over long horizons and outside the training distribution.
-Prior physics-inspired models extract assumed physical quantities from pixels with lightweight encoders, which confines them to simple systems.
+World model predictions drift from physical laws over long horizons and outside the training distribution.
+Prior physics-inspired models extract assumed physical quantities with lightweight encoders and remain confined to simple systems.
 Our key idea is instead to treat frozen DINOv2 features as an abstract physical state and to tie them to dynamics by pairing each patch token with a dynamics latent derived from its temporal derivative.
-A residual Transformer jointly evolves both latents across patches without imposing an explicit physical law, which carries the phase-space view to visually complex deformable, fluid, and particle scenes.
-Our model keeps the true size of unseen cloths better than DINO-WM, especially for large cloths, predicts when poured water arrives more faithfully, and plans more successfully toward distant goals.
-Ablations show that this gain builds up from the residual update, the patch-wise projection, and training on the dynamics latent.
+A residual Transformer jointly evolves both latents across patches without an explicit physical law, extending the phase-space view to visually complex deformable, fluid, and particle scenes.
+It preserves unseen cloth sizes better than DINO-WM, especially large ones, predicts when poured water arrives more faithfully, and plans better toward distant goals.
+Ablations attribute this gain to the residual update, the patch-wise projection, and the dynamics latent.
 Why the dynamics latent helps, and whether the gains hold for more complex dynamics, over longer horizons, and on real-world data remain open for future work.
 
 \paragraph{Author Contributions.}
@@ -171,73 +167,3 @@ Guebeen Lee conducted experiments, analyzed their results to evaluate the propos
 Jaekyung Kim drafted the final report, prepared and delivered the presentation, and led the probing experiments investigating the extractability of size information from latent representations, contributing to the core problem definition.
 Hanbin Oh formulated the problem and investigated limitations in the predictor's modeling of physical dynamics through experiments with larger predictors and longer training.
 He developed hypotheses, conducted physics-focused experiments that led to the core architecture, and ran experiments on GPU resources.
-%-------------------------------------------------------------------------
-\subsection{Cross-references}
-
-For the benefit of author(s) and readers, please use the
-{\small\begin{verbatim}
-  \cref{...}
-\end{verbatim}}  command for cross-referencing to figures, tables, equations, or sections.
-This will automatically insert the appropriate label alongside the cross-reference as in this example:
-\begin{quotation}
-  To see how our method outperforms previous work, see \cref{fig:onecol} and \cref{tab:example}.
-  It is also possible to refer to multiple targets as once, \eg~to \cref{fig:onecol,fig:short-a}.
-  You may also return to \cref{sec:formatting} or look at \cref{eq:also-important}.
-\end{quotation}
-If you do not wish to abbreviate the label, for example, at the beginning of the sentence, you can use
-{\small\begin{verbatim}
-  \Cref{...}
-\end{verbatim}}
-command. Here is an example:
-\begin{quotation}
-  \Cref{fig:onecol} is quite important, but \Cref{fig:teaser} typically even more so, as it's the first figure the reader will see.
-\end{quotation}
-
-%-------------------------------------------------------------------------
-\subsection{References}
-
-List and number all bibliographical references in 9-point Times, single-spaced, at the end of your paper.
-When referenced in the text, include the citation number in square brackets, for
-example~\cite{Authors14}.
-Where appropriate, include page numbers and the name(s) of editors of referenced books.
-When citing multiple papers at once, make sure that you cite them in numerical order such as this \cite{Alpher02,Alpher03,Alpher05,Authors14b,Authors14}.
-If you use the template as advised, this will be taken care of automatically.
-
-\begin{table}
-  \caption{Results.   Ours is better.}
-  \label{tab:example}
-  \centering
-  \begin{tabular}{@{}lc@{}}
-    \toprule
-    Method & Frobnability \\
-    \midrule
-    Theirs & Frumpy \\
-    Yours & Frobbly \\
-    Ours & Makes one's heart Frob\\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-%-------------------------------------------------------------------------
-\subsection{Illustrations, graphs, and photographs}
-
-All graphics should be centered.
-In \LaTeX, avoid using the \texttt{center} environment for this purpose, as this adds potentially unwanted whitespace.
-Instead, use
-{\small\begin{verbatim}
-  \centering
-\end{verbatim}}
-at the beginning of your figure.
-Please ensure that any point you wish to make is resolvable in a printed copy of the paper.
-Resize fonts in figures to match the font in the body text, and choose line widths that render effectively in print.
-Readers (and reviewers), even of an electronic copy, may choose to print your paper in order to read it.
-You cannot insist that they do otherwise and, therefore, must not assume that they can zoom in to see tiny details on a graphic.
-
-When placing figures in \LaTeX, it is almost always best to use \verb+\includegraphics+, and to specify the figure width as a multiple of the line width as in the example below
-{\small\begin{verbatim}
-   \usepackage{graphicx} ...
-   \includegraphics[width=0.8\linewidth]
-                   {myfile.pdf}
-\end{verbatim}
-}
-
