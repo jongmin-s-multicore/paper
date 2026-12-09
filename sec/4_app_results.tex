@@ -2,14 +2,14 @@
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{fig/fig_u_k_v4.pdf}
-\caption{Pull $u(k)$ over the rollout at $4.2\times$ and $2.48\times$. $k = 1\ldots9$ are model steps 4\ldots12. Thick lines: mean of three seeds; thin lines: each seed. The dotted line marks $k = 7$, the rollout length used in training.}
+\caption{Drift $u(k)$ toward the training range over the rollout at $4.2\times$ and $2.48\times$. $k = 1\ldots9$ are model steps 4\ldots12. Thick lines: mean of three seeds; thin lines: each seed. The dotted line marks $k = 7$, the rollout length used in training.}
 \label{fig:u_k}
 \end{figure}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.85\linewidth]{fig/fig_u_k_long_v2.pdf}
-\caption{Pull $u(k)$ over 50 rollout steps at $4.2\times$ and $2.48\times$ on newly generated evaluation data (descriptive). Thick lines: mean of three seeds, including seeds that fail the in-distribution gate; thin lines: each seed. Only W1 ($k \le 9$) is read: in W2 DINO-WM (teacher-forced) and in W3 Ours (autoregressive) fail the in-distribution gate. In W1, ours pulls less than DINO-WM (teacher-forced) at $2.00\times$ and $2.48\times$; at $4.2\times$ the difference is $+0.087$ [$+0.034$, $+0.171$]. From about $k = 25$ the cloth of ours often looks blurred and broken into pieces (also at $1.00\times$), while both DINO-WM variants keep one thin strip, so a lower $u$ late in the rollout does not mean the shape is kept. The first dotted line marks $k = 7$, the rollout length used in training.}
+\caption{Drift $u(k)$ toward the training range over 50 rollout steps at $4.2\times$ and $2.48\times$ on newly generated evaluation data (descriptive). Thick lines: mean of three seeds, including seeds that fail the in-distribution gate; thin lines: each seed. Only W1 ($k \le 9$) is read: in W2 DINO-WM (teacher-forced) and in W3 Ours (autoregressive) fail the in-distribution gate. In W1, ours has a lower $u$ than DINO-WM (teacher-forced) at $2.00\times$ and $2.48\times$; at $4.2\times$ the difference is $+0.087$ [$+0.034$, $+0.171$]. From about $k = 25$ the cloth of ours often looks blurred and broken into pieces (also at $1.00\times$), while both DINO-WM variants keep one thin strip, so a lower $u$ late in the rollout does not mean the shape is kept. The first dotted line marks $k = 7$, the rollout length used in training.}
 \label{fig:u_k_long}
 \end{figure*}
 
@@ -31,7 +31,7 @@
 \Cref{fig:pusht}b shows that the open-loop error of ours is higher at the first step but grows less over 50 environment steps.
 
 \paragraph{Physical consistency.}
-\Cref{tab:consistency} checks whether rollouts conserve what the scene conserves. These metrics were computed after the main results and we use them descriptively. At $4.2\times$ the cloth-area error follows the same order as the pull in \cref{tab:cloth_u} (ours $-$ DINO-WM $-0.076$ [$-0.089$, $-0.063$]). At $0.10\times$ every model draws about three times the real area and the models cannot be separated. For water the two measures disagree: with high water our model avoids filling the box early but draws less water in total than DINO-WM (error $+0.069$ [$+0.050$, $+0.088$]), while with low water both draw too much water and ours less so ($-0.211$ [$-0.239$, $-0.182$]).
+\Cref{tab:consistency} checks whether rollouts conserve what the scene conserves. These metrics were computed after the main results and we use them descriptively. At $4.2\times$ the cloth-area error follows the same order as $u$ in \cref{tab:cloth_u} (ours $-$ DINO-WM $-0.076$ [$-0.089$, $-0.063$]). At $0.10\times$ every model draws about three times the real area and the models cannot be separated. For water the two measures disagree: with high water our model avoids filling the box early but draws less water in total than DINO-WM (error $+0.069$ [$+0.050$, $+0.088$]), while with low water both draw too much water and ours less so ($-0.211$ [$-0.239$, $-0.182$]).
 
 \begin{table*}[t]
 \centering
