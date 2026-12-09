@@ -1,0 +1,156 @@
+% Section 4 (Experiments). Numbers follow the team results as of 2026-12-09.
+% Short version for the 6-page limit; details are in sec/4_app_*.tex (Appendix A-C).
+\section{Experiments}
+\label{sec:exp}
+
+We ask two questions: (1) does our model preserve consistent physical dynamics in out-of-distribution (OoD) scenarios, and (2) where does the gain come from? We use scenes whose dynamics depend on a property that stays fixed within an episode, such as the size of a cloth or the amount of water or sand, and measure how far this property in the rollout moves from its OoD value toward the training range.
+
+%-------------------------------------------------------------------------
+\subsection{Experimental Setup}
+\label{sec:exp_setup}
+
+\paragraph{Datasets.}
+\textit{Cloth Size}: PyFleX cloth episodes in the deformable environment of DINO-WM \cite{Alpher04}, where two grippers move a square cloth over a sphere. We train on four sizes (0.60, 0.80, 1.25 and $1.60\times$ the base size; 3,800 episodes) and test on 0.10, 0.26, 0.40, 2.00, 2.48 and $4.2\times$ (100 episodes each).
+\textit{Pour Water}: the ACWM-Phys task \cite{acwmphys}, whose OoD splits change the volume of water (high and low).
+\textit{Push Sand}: our model did not pass the in-distribution gate on the ACWM-Phys task, so we use our own PyFleX scene, trained on one amount ($1.0\times$) or three (0.75, 1.0, $1.5\times$) and tested on $2.0\times$.
+\textit{PushT} \cite{Alpher04} is used for planning. The model and recipe are the same across datasets (\cref{sec:app_impl}).
+
+\paragraph{Baselines.}
+All models share a frozen DINOv2 ViT-S/14 encoder \cite{dinov2}. We train each of the two predictors with each of two procedures: teacher forcing (every step predicted from real tokens) and autoregressive training ($K = 7$ steps on the model's own outputs, \cref{eq:rollout_loss}). This gives four models: DINO-WM (teacher-forced), the original recipe of DINO-WM \cite{Alpher04}; DINO-WM (autoregressive); Ours (autoregressive); and Ours (teacher-forced). In the text, DINO-WM and ours without a suffix mean DINO-WM (teacher-forced) and Ours (autoregressive). LeHami \cite{Alpher05} and an LDR-style integrator \cite{ldr} on the same tokens did not fit the in-distribution cloth sizes and are not reported.
+
+\paragraph{Metrics.}
+Given four observed frames, each model rolls out 9 steps (model steps 4--12). One decoder, shared by all models and trained on real tokens only, turns every latent into an image, and we count object pixels. The size ratio $P$ divides rollout pixels by the pixels of decoded real tokens. The pull $u(k)$ divides $\log P$ at step $k$ by the log distance $d$ from the true size to the nearest training size: $u = 0$ keeps the true size and $u = 1$ reaches the edge of the training range. Tables give the mean over steps 4--12. For water and sand, the retention $\bar{R}$ divides the predicted pixel difference between the OoD and in-distribution splits by the same difference in decoded real frames ($\bar{R} = 1$ keeps it). Every run must first pass an in-distribution gate (\cref{sec:app_data}). We train three seeds on Cloth Size, two on Push Sand and one on Pour Water and PushT, and report 95\,\% episode-bootstrap intervals. The decision rule is fixed before the results: model A has a lower pull than model B if $D = u_A - u_B \le -0.10$ with an interval below zero, the two do not differ if $|D| < 0.05$ with an interval inside $\pm 0.10$, and the comparison is inconclusive otherwise.
+
+%-------------------------------------------------------------------------
+\subsection{Out-of-Distribution Cloth Size}
+\label{sec:exp_cloth}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Model & $0.10\times$ & $0.26\times$ & $0.40\times$ & $2.00\times$ & $2.48\times$ & $4.2\times$ \\
+\midrule
+DINO-WM (teacher-forced) \cite{Alpher04} & 0.322 & 0.237 & 0.237 & 0.361 & 0.281 & 0.296 \\
+DINO-WM (autoregressive) & 0.408 & 0.310 & 0.327 & 0.156 & 0.192 & 0.310 \\
+Ours (autoregressive) & 0.287 & 0.198 & 0.190 & 0.132 & 0.149 & 0.186 \\
+Ours (teacher-forced) & 0.137 & 0.186 & 0.294 & 0.096 & 0.125 & 0.100 \\
+\bottomrule
+\end{tabular}}
+\caption{Rollout pull $u$ on unseen cloth sizes (trained on 0.60--$1.60\times$). $u = 0$ keeps the true size and $u = 1$ reaches the nearest training size (lower is better). Mean over three seeds and model steps 4--12.}
+\label{tab:cloth_u}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/fig_size_readout_v5.pdf}
+\caption{Cloth size read from the rollout across sizes. $P_{\mathrm{roll}} / P_{\mathrm{EncDec}}$ averaged over model steps 4--12 (Real = 1). Filled markers: mean of three seeds (DINO-WM seeds 1--3; the others 0--2). Small open markers with thin bars: each seed with its 95\,\% episode-bootstrap interval. The shaded band marks the training sizes.}
+\label{fig:size_readout}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/fig5_cloth42_qual_v3.pdf}
+\caption{Qualitative rollouts of one $4.2\times$ cloth episode. Columns: ground truth; DINO-WM (teacher-forced); DINO-WM (autoregressive); Ours (autoregressive); Ours (teacher-forced). Rows: model steps 4, 8 and 12. A single episode for illustration; the quantitative comparison is in \cref{tab:cloth_u}.}
+\label{fig:cloth_qual}
+\end{figure}
+
+On the large side, our model has a lower pull $u$ than DINO-WM at 2.00, 2.48 and $4.2\times$, with the same verdict in each of the three seeds (per-seed $D$ from $-0.10$ to $-0.24$; \cref{tab:cloth_u,fig:size_readout}). On the small side the comparison is inconclusive or shows no difference. $u$ increases with the rollout step for every model and increases more slowly for ours: at $4.2\times$ DINO-WM reaches $u = 0.51$ at step 12, ours 0.31 (\cref{fig:u_k}). In \cref{fig:cloth_qual}, both DINO-WM variants predict a cloth that becomes narrow around the sphere, while ours keeps more of its width and length.
+
+DINO-WM (autoregressive) reaches $u = 0.156$ and 0.192 at 2.00 and $2.48\times$ (DINO-WM 0.361 and 0.281, ours 0.132 and 0.149). At $4.2\times$ it stays at 0.310 (DINO-WM 0.296), and our predictor has a lower $u$ in all three seeds (per-seed $D$ from $-0.105$ to $-0.139$). One caveat: DINO-WM draws in-range cloths 3--6\,\% smaller than the real ones; if this bias held out of range, it would account for about 0.04--0.06 of the $u$ difference (a calculation, not a measurement).
+
+%-------------------------------------------------------------------------
+\subsection{Water and Sand}
+\label{sec:exp_water_sand}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Pour Water (high water)} & \multicolumn{2}{c}{Push Sand $\bar{R}$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & $\bar{R}$ & early fill & one amount & three amounts \\
+\midrule
+DINO-WM (teacher-forced) \cite{Alpher04} & 0.094 & 0.546 & 0.539 & 0.841 \\
+Ours (autoregressive) & 0.055 & 0.011 & 0.641 & 0.909 \\
+Ours (teacher-forced) & -- & -- & 0.788 (one seed) & -- \\
+Copy of the last observed frame & -- & -- & 0.927 & 0.927 \\
+\bottomrule
+\end{tabular}}
+\caption{Amount retention out of distribution. $\bar{R}$: share of the real amount difference kept in the rollout (Real = 1, higher is better). Early fill: mean water drawn in the target box over the steps before the real stream reaches it, divided by the real amount in the box at the end (steps 50--59) (Real 0.007, lower is better). Push Sand is tested at $2.0\times$; its values are means of two seeds except Ours (teacher-forced), which uses seed 0; Ours (autoregressive) with seed 0 gives 0.656. Copy repeats the last observed frame and needs no training.}
+\label{tab:water_sand}
+\end{table}
+
+On Push Sand, training on three amounts instead of one raises the retention of both models (DINO-WM $+0.302$ [$+0.279$, $+0.327$], ours $+0.269$ [$+0.249$, $+0.290$]). With three amounts, $\bar{R}$ of ours is higher than that of DINO-WM in both seeds ($+0.068$ [$+0.058$, $+0.080$]), but the difference is below our threshold of 0.10, so the comparison is inconclusive. Training on three amounts changes $\bar{R}$ more ($+0.269$ to $+0.302$) than replacing the predictor ($+0.068$). On one amount, Ours (teacher-forced) has a higher $\bar{R}$ than Ours (autoregressive) (0.788 vs.\ 0.656 for seed 0, $+0.132$ [$+0.106$, $+0.160$]; one seed, preliminary). This holds up to 25 steps; at 50 steps the teacher-forced run fails the in-distribution gate, so we do not read it there. $\bar{R}$ on Push Sand is also high for predictions that move little: repeating the last observed frame gives 0.927, because the pusher changes the sand pixels little, and all models move the sand about half as much as the real scene. Differences in $\bar{R}$ on Push Sand should therefore be read together with the amount of motion.
+
+On Pour Water with high water, $\bar{R}$ of the final amount does not differ clearly between the two models ($-0.039$ [$-0.177$, $+0.066$], one seed), but the step at which water enters the target box does (\cref{fig:early_fill}). Before the pour, DINO-WM already draws, on average, more than half of the real final amount in the box (0.546), and its box crosses the pour threshold $\theta$ at least three steps before the real one in 95.8\,\% of episodes. Ours, like the real scene, keeps the box nearly empty until the pour (0.011, 5.0\,\% of episodes; difference $-0.535$ [$-0.578$, $-0.477$]). The effect is small with low water ($-0.021$) and absent in range. We noticed this pattern while viewing rollouts, so it is a post-hoc observation. Ours has the lower early fill, but with high water it draws less water in total than DINO-WM (error $+0.069$ [$+0.050$, $+0.088$]; \cref{sec:app_quant}).
+
+%-------------------------------------------------------------------------
+\subsection{Where Does the Gain Come From?}
+\label{sec:exp_ablation}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+State & Autoregressive & Teacher-forced \\
+\midrule
+visual latent $q$ only & 0.215 (2 seeds) & 0.203 (1 seed) \\
+$q$ and dynamics latent $p$ & 0.186 (Ours) & 0.100 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.6em}
+\begin{tabular}{lc}
+\toprule
+From DINO-WM to ours & $u$ at $4.2\times$ \\
+\midrule
+DINO-WM (teacher-forced) & 0.296 \\
++ autoregressive training & 0.310 \\
++ residual output & 0.233 (2 seeds) \\
++ patch-wise projection, without $p$ & 0.215 (2 seeds) \\
++ dynamics latent $p$ = Ours (autoregressive) & 0.186 \\
+\bottomrule
+\end{tabular}
+\caption{Ablations at $4.2\times$ (Cloth Size, rollout pull $u$, lower is better). Top: training procedure $\times$ state. Bottom: steps from DINO-WM to ours.}
+\label{tab:ablation}
+\end{table}
+
+\Cref{tab:ablation} (bottom) adds one component at a time. Autoregressive training alone does not lower $u$ at $4.2\times$ (0.296 to 0.310). Adding the residual output lowers $u$ to 0.233, the patch-wise projection to 0.215, and the dynamics latent $p$ to 0.186; no single step lowers $u$ by 0.10 or more. With the visual latent alone, teacher forcing and autoregressive training give nearly the same pull (0.203 and 0.215); with both latents, teacher forcing reduces it from 0.186 to 0.100 (top). Replacing the initial $p$ with that of a $1.00\times$ cloth, or shuffling it across patches, changes $u$ by only $-0.005$ to $+0.056$, so the lower $u$ does not come from the initial value of $p$ but from training the predictor on both latents. Teacher forcing does not lower $u$ at every size: it draws in-range cloths 1--6\,\% larger than the real ones, which raises $u$ on the small side, and it has a higher $u$ than autoregressive training at $0.40\times$ ($+0.104$ [$+0.010$, $+0.209$]); at $4.2\times$ its lower pull ($-0.086$ [$-0.102$, $-0.072$]) does not reach the threshold.
+
+%-------------------------------------------------------------------------
+\subsection{Planning}
+\label{sec:exp_planning}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Model & 25 steps & 50 steps & Farther \\
+ & (50 pairs) & (30 pairs) & (20 pairs) \\
+\midrule
+DINO-WM \cite{Alpher04} & 0.72 & 0.17 & 0.00 \\
+Ours & 0.84 & 0.40 & 0.20 \\
+\bottomrule
+\end{tabular}
+\caption{PushT planning success with MPC-CEM. One seed.}
+\label{tab:pusht}
+\end{table}
+
+We plan on PushT with MPC-CEM and the final-step cost of \cref{eq:plan_cost} (\cref{sec:app_impl}). Both models use the same data and budget, and DINO-WM is given a history of three frames. For goals 50 steps away ours succeeds more often (0.40 vs.\ 0.17, $+0.23$ [0.03, 0.43]; \cref{tab:pusht}). For goals 25 steps away the difference is inconclusive ($+0.12$ [0.00, 0.25]); with one frame of history DINO-WM succeeds in 41 of 50 pairs, close to ours (42 of 50). For the farthest goals ours succeeds in 4 of 20 pairs and DINO-WM in none; we give this cell no verdict. Open-loop errors and a physical-consistency check are in \cref{sec:app_quant}.
+
+%-------------------------------------------------------------------------
+\subsection{Limitations}
+\label{sec:exp_limitations}
+
+Our model has a lower $u$ than DINO-WM mainly on the large side of Cloth Size; on the small side and on Push Sand with three amounts the comparison with DINO-WM is inconclusive. Pour Water and PushT use one seed. Over longer rollouts (up to 50 steps) the in-distribution gate fails for some runs, and the $4.2\times$ difference measured at 9 steps was not reproduced on newly generated evaluation data. Our predictor did not pass the gate on the original ACWM-Phys Push Sand. Finally, the ablations show that the residual update, the patch-wise projection and training on the dynamics latent each lower $u$, but tests of locality, velocity dependence and latent forces did not show why adding the dynamics latent lowers $u$.

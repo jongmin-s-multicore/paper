@@ -117,6 +117,7 @@ For a rollout of $K$ steps, we minimize
         +
         \mathrm{MSE}(\hat{\mathbf{p}}_{k}, \mathbf{p}^{\mathrm{target}}_{k})
     \right],
+    \label{eq:rollout_loss}
 \end{equation}
 where $\mathbf{q}_{k}$ is the set of standardized visual tokens from
 the observed frame at step $k$; the two MSE terms have equal coefficients.
@@ -146,20 +147,12 @@ $\hat q_t$ using the same fixed statistics, then apply the decoder.
 We evaluate the quality of our world model by performing trajectory optimization at test time, adopting the planning procedure of DINO-WM \cite{Alpher04}. Given a current RGB observation $o_0$ and a goal RGB observation $o_g$, we employ Model Predictive Control (MPC) \cite{mpc} to plan action sequences by rolling out predicted future outcomes. At each planning iteration, we optimize the action sequence $a_{0:T-1}$ using the Cross-Entropy Method (CEM) \cite{cem} to minimize the following planning cost:
 \begin{equation}
     \mathcal{C} = \left\| \hat{q}_T - q_g \right\|_2,
+    \label{eq:plan_cost}
 \end{equation}
 where $(\hat{q}_T,\hat{p}_T)$ is obtained by recursively applying the predictor from the initial visual and dynamics latents, and $q_g$ is the standardized encoding of the goal observation. The cost compares visual latents only; the dynamics latent is carried through the rollout.
 
 %---------------------------------------------------------
-\section{Experiments}
-\subsection{Experimental Setup}
-
- We design our experiments to address two key questions: (1) How well do predicted scene trajectories follow physical dynamics in out-of-distribution (OoD) scenarios? and (2) How does each model component affect performance? We evaluate our method on the \textit{Cloth Move} and \textit{Push Sand} datasets from ACWM-Phys \cite{acwmphys}, which represent deformable and particle-like physical regimes, respectively.
-
-
-\subsection{Qualitative Comparisons}
-qualitative
-\subsection{Ablation Studies}
-ablation studies
+\input{sec/4_experiments}
 
 %----------------------------------------------
 \section{Conclusion}
