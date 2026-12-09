@@ -58,7 +58,7 @@ Ours (teacher-forced) & 0.137 & 0.186 & 0.294 & 0.096 & 0.125 & 0.100 \\
 \label{fig:cloth_qual}
 \end{figure}
 
-Our model outperforms DINO-WM at every unseen cloth size (\cref{tab:cloth_u,fig:size_readout}), most clearly on large cloth sizes, where it reduces the pull $u$ by 63\,\%, 47\,\% and 37\,\% at 2.00, 2.48 and $4.2\times$. It also beats DINO-WM trained autoregressively like ours, by 15--40\,\% on large cloth sizes, and keeps the width and length of the cloth where both DINO-WM variants shrink it (\cref{fig:cloth_qual}). About 0.04--0.06 of the gap in $u$ may come from DINO-WM drawing in-range cloths 3--6\,\% smaller than the real ones.
+Our model outperforms DINO-WM at every unseen cloth size (\cref{tab:cloth_u,fig:size_readout}), most clearly on large cloth sizes, where it reduces the pull $u$ by 63\,\%, 47\,\% and 37\,\% at 2.00, 2.48 and $4.2\times$. Compared with DINO-WM trained autoregressively like ours, it lowers $u$ by 30--42\,\% on small cloth sizes and by 40\,\% at $4.2\times$; at 2.00 and $2.48\times$ the two differ by less than 0.05. In \cref{fig:cloth_qual}, ours keeps the width and length of the cloth where both DINO-WM variants shrink it. About 0.04--0.06 of the gap in $u$ may come from DINO-WM drawing in-range cloths 3--6\,\% smaller than the real ones.
 
 %-------------------------------------------------------------------------
 \subsection{Water and Sand}
