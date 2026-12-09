@@ -32,7 +32,7 @@ From four observed frames, each model rolls out 9 steps on Cloth Size and Push S
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
-Model & $0.10\times$ & $0.26\times$ & $0.40\times$ & $2.00\times$ & $2.48\times$ & $4.2\times$ \\
+Model ($u$ $\downarrow$) & $0.10\times$ & $0.26\times$ & $0.40\times$ & $2.00\times$ & $2.48\times$ & $4.2\times$ \\
 \midrule
 DINO-WM (teacher-forced) \cite{Alpher04} & 0.322 & 0.237 & 0.237 & 0.361 & 0.281 & 0.296 \\
 DINO-WM (autoregressive) & 0.408 & 0.310 & 0.327 & 0.156 & 0.192 & 0.310 \\
@@ -71,9 +71,9 @@ Our model outperforms DINO-WM at every unseen cloth size (\cref{tab:cloth_u,fig:
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
- & \multicolumn{2}{c}{Pour Water (high water)} & \multicolumn{2}{c}{Push Sand $\bar{R}$} \\
+ & \multicolumn{2}{c}{Pour Water (high water)} & \multicolumn{2}{c}{Push Sand $\bar{R}$ $\uparrow$} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Model & $\bar{R}$ & early fill & one amount & three amounts \\
+Model & $\bar{R}$ $\uparrow$ & early fill $\downarrow$ & one amount & three amounts \\
 \midrule
 DINO-WM (teacher-forced) \cite{Alpher04} & 0.094 & 0.546 & 0.539 & 0.841 \\
 Ours (autoregressive) & 0.055 & 0.011 & 0.641 & 0.909 \\
@@ -99,7 +99,7 @@ On Push Sand, ours keeps 19\,\% more of the sand difference than DINO-WM with on
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcc}
 \toprule
-State & Autoregressive & Teacher-forced \\
+State ($u$ $\downarrow$) & Autoregressive & Teacher-forced \\
 \midrule
 visual latent $q$ only & 0.215 (2 seeds) & 0.203 (1 seed) \\
 $q$ and dynamics latent $p$ & 0.186 (Ours) & 0.100 \\
@@ -109,7 +109,7 @@ $q$ and dynamics latent $p$ & 0.186 (Ours) & 0.100 \\
 \vspace{0.6em}
 \begin{tabular}{lc}
 \toprule
-From DINO-WM to ours & $u$ at $4.2\times$ \\
+From DINO-WM to ours & $u$ at $4.2\times$ $\downarrow$ \\
 \midrule
 DINO-WM (teacher-forced) & 0.296 \\
 + autoregressive training & 0.310 \\
